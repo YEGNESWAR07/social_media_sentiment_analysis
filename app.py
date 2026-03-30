@@ -88,32 +88,18 @@ def fig_to_streamlit(fig):
 
 def render_sidebar():
     with st.sidebar:
-        st.markdown(f"""
-        <div style="padding:12px 0 16px 0;text-align:center;">
-            <span style="font-family:'Space Grotesk',sans-serif;font-weight:700;
-                  font-size:1.35rem;color:{TEXT_PRI};">
-                <span style="color:{ACCENT};font-size:1.5rem;">●</span> SentimentScope
-            </span>
-        </div>
-        <hr style="border:none;border-top:1px solid {BORDER};margin:0 0 16px 0;"/>
-        """, unsafe_allow_html=True)
-
-        # ── DATA SOURCE ──────────────────────────────────────────
-        st.markdown(section_label("DATA SOURCE"), unsafe_allow_html=True)
+        from ui_factory import sidebar_logo, sidebar_divider, sidebar_dataset_info, sidebar_model_status
+        sidebar_logo()
+        
+        sidebar_divider("Data Source")
         uploaded = st.file_uploader("Upload CSV", type=["csv"], label_visibility="collapsed")
         use_local = st.checkbox("Use local twitter.csv", value=True)
-
-        st.markdown(f'<hr style="border:none;border-top:1px solid {BORDER};margin:16px 0;"/>', unsafe_allow_html=True)
-
-        # ── TRAINING ─────────────────────────────────────────────
-        st.markdown(section_label("TRAINING"), unsafe_allow_html=True)
+        
+        sidebar_divider("Training")
         train_btn = st.button("🚀  Train AI Models", use_container_width=True)
-
-        st.markdown(f'<hr style="border:none;border-top:1px solid {BORDER};margin:16px 0;"/>', unsafe_allow_html=True)
-
-        # ── BEST MODEL ───────────────────────────────────────────
+        
         if st.session_state.get("trained"):
-            st.markdown(section_label("BEST MODEL"), unsafe_allow_html=True)
+            sidebar_divider("Best Model")
             best = st.session_state["best_model_name"]
             best_f1 = st.session_state["results"][best]["f1"]
             st.markdown(f"""
@@ -127,40 +113,9 @@ def render_sidebar():
                 </div>
             </div>
             """, unsafe_allow_html=True)
-
-        # ── DATASET INFO ─────────────────────────────────────────
-        if st.session_state.get("df") is not None:
-            st.markdown(section_label("DATASET INFO"), unsafe_allow_html=True)
-            df_info = st.session_state["df"]
-            total = len(df_info)
-            counts = df_info["sentiment"].value_counts()
-            
-            html_parts = [f"""
-            <div style="padding:10px 14px;background:{BG_CARD};border-radius:10px;
-                 border:1px solid {BORDER};">
-                <div style="font-family:'DM Sans';font-size:0.82rem;color:{TEXT_SEC};margin-bottom:6px;">
-                    Total: <span style="color:{TEXT_PRI};font-weight:600;">{total:,}</span>
-                </div>
-            """]
-            
-            for cls_name, cnt in counts.items():
-                s = SENTIMENT_STYLES.get(cls_name, SENTIMENT_STYLES["neither"])
-                pct = cnt / total * 100
-                html_parts.append(f"""
-                <div style="display:flex;align-items:center;gap:8px;margin:4px 0;">
-                    <span style="display:inline-block;width:8px;height:8px;border-radius:50%;
-                          background:{s['fg']};"></span>
-                    <span style="font-family:'DM Sans';font-size:0.8rem;color:{TEXT_SEC};flex:1;">
-                        {cls_name}
-                    </span>
-                    <span style="font-family:'JetBrains Mono';font-size:0.78rem;color:{TEXT_PRI};">
-                        {cnt:,} ({pct:.1f}%)
-                    </span>
-                </div>
-                """)
-            
-            html_parts.append("</div>")
-            st.markdown("".join(html_parts), unsafe_allow_html=True)
+        
+        sidebar_divider("Insights")
+        sidebar_dataset_info(st.session_state.get("df"))
 
     return uploaded, use_local, train_btn
 
@@ -186,18 +141,18 @@ def tab_predict():
     analyzer: SentimentAnalyzer = st.session_state["analyzer"]
 
     # ── Two-column layout ────────────────────────────────────────
-    st.markdown(section_header("Single Text Analysis"), unsafe_allow_html=True)
+    section_header("Single Text Analysis")
     col_left, col_right = st.columns([3, 2], gap="large")
 
     with col_left:
-        st.markdown(section_label("ANALYZE TEXT"), unsafe_allow_html=True)
+        section_label("ANALYZE TEXT")
         text_input = st.text_area(
             "text_input",
             placeholder="Paste a tweet, review, or comment…",
             height=130,
             label_visibility="collapsed",
         )
-        st.markdown(section_label("SELECT MODEL"), unsafe_allow_html=True)
+        section_label("SELECT MODEL")
         model_choice = st.radio(
             "model_select",
             list(analyzer.models.keys()),
@@ -214,7 +169,7 @@ def tab_predict():
         if st.session_state.get("single_result"):
             r = st.session_state["single_result"]
             cleaned_preview = r['cleaned_text'][:200]
-            st.markdown(result_card(r['sentiment'], cleaned_preview, r['model']), unsafe_allow_html=True)
+            result_card(r['sentiment'], cleaned_preview, r['model'])
 
     # ── Batch Analysis ───────────────────────────────────────────
     st.markdown("<div style='height:28px;'></div>", unsafe_allow_html=True)
@@ -234,8 +189,8 @@ def tab_predict():
 
         if st.session_state.get("batch_results"):
             br = st.session_state["batch_results"]
-            st.markdown(section_header(f"Batch Analysis Results ({len(br)})"), unsafe_allow_html=True)
-            st.markdown(render_batch_results(br), unsafe_allow_html=True)
+            section_header(f"Batch Analysis Results ({len(br)})")
+            render_batch_results(br)
 
             # summary donut
             from collections import Counter
@@ -246,7 +201,7 @@ def tab_predict():
             colours = [cmap_map.get(l, ACCENT) for l in labels]
             
             st.markdown("<div style='height:30px;'></div>", unsafe_allow_html=True)
-            st.markdown(section_label("Inferred Distribution"), unsafe_allow_html=True)
+            section_label("Inferred Distribution")
             
             fig, ax = plt.subplots(figsize=(10, 3))
             fig.patch.set_facecolor(BG_CARD)
@@ -280,25 +235,21 @@ def tab_performance():
     br = results[best]
 
     # ── Top metric cards ─────────────────────────────────────────
-    st.markdown(section_header(f"Best Model — {best}"), unsafe_allow_html=True)
+    section_header(f"Best Model — {best}")
     c1, c2, c3, c4 = st.columns(4)
     with c1:
-        st.markdown(metric_card("Accuracy", f"{br['accuracy']:.4f}", ACCENT, "🎯"),
-                    unsafe_allow_html=True)
+        metric_card("Accuracy", f"{br['accuracy']:.4f}", ACCENT, "🎯")
     with c2:
-        st.markdown(metric_card("Precision", f"{br['precision']:.4f}", GREEN, "🔬"),
-                    unsafe_allow_html=True)
+        metric_card("Precision", f"{br['precision']:.4f}", GREEN, "🔬")
     with c3:
-        st.markdown(metric_card("Recall", f"{br['recall']:.4f}", AMBER, "📡"),
-                    unsafe_allow_html=True)
+        metric_card("Recall", f"{br['recall']:.4f}", AMBER, "📡")
     with c4:
-        st.markdown(metric_card("F1 Score", f"{br['f1']:.4f}", RED, "⚡"),
-                    unsafe_allow_html=True)
+        metric_card("F1 Score", f"{br['f1']:.4f}", RED, "⚡")
 
     st.markdown("<div style='height:24px;'></div>", unsafe_allow_html=True)
 
     # ── Model comparison chart ───────────────────────────────────
-    st.markdown(section_header("Model Comparison"), unsafe_allow_html=True)
+    section_header("Model Comparison")
     metrics_order = ["accuracy", "precision", "recall", "f1"]
     models = list(results.keys())
     x = np.arange(len(metrics_order))
@@ -325,7 +276,7 @@ def tab_performance():
     st.markdown("<div style='height:24px;'></div>", unsafe_allow_html=True)
 
     # ── Confusion matrices ───────────────────────────────────────
-    st.markdown(section_header("Confusion Matrices"), unsafe_allow_html=True)
+    section_header("Confusion Matrices")
     cols = st.columns(len(models))
     labels_cm = ["hate_speech", "offensive", "neither"]
     for col, (name, res) in zip(cols, results.items()):
@@ -380,7 +331,7 @@ def tab_insights():
     analyzer: SentimentAnalyzer = st.session_state["analyzer"]
 
     # ── Row 1: distribution charts ───────────────────
-    st.markdown(section_header("Sentiment Distribution"), unsafe_allow_html=True)
+    section_header("Sentiment Distribution")
     counts = df["sentiment"].value_counts()
     cmap_map = {"neither": GREEN, "hate_speech": RED, "offensive": AMBER}
     colours = [cmap_map.get(s, ACCENT) for s in counts.index]
@@ -409,7 +360,7 @@ def tab_insights():
     st.markdown("<div style='height:24px;'></div>", unsafe_allow_html=True)
 
     # ── Row 2: Top Words per sentiment ───────────────────
-    st.markdown(section_header("Top Words per Sentiment"), unsafe_allow_html=True)
+    section_header("Top Words per Sentiment")
     sentiment_classes = ["hate_speech", "offensive", "neither"]
     colors_per = {"neither": GREEN, "hate_speech": RED, "offensive": AMBER}
     
@@ -447,7 +398,7 @@ def tab_insights():
 
     # ── Dataset stats ────────────────────────────────────────────
     st.markdown("<div style='height:24px;'></div>", unsafe_allow_html=True)
-    st.markdown(section_header("Dataset Statistics"), unsafe_allow_html=True)
+    section_header("Dataset Statistics")
     total = len(df)
     counts2 = df["sentiment"].value_counts()
     bars_html = ""
@@ -477,8 +428,7 @@ def tab_insights():
     # ── Classification Report ────────────────────────────────────
     st.markdown("<div style='height:24px;'></div>", unsafe_allow_html=True)
     for name, res in results.items():
-        st.markdown(classification_report_styled(name, res["classification_report"]), 
-                    unsafe_allow_html=True)
+        classification_report_styled(name, res["classification_report"])
 
 
 # ===================================================================
@@ -487,7 +437,7 @@ def tab_insights():
 
 def main():
     trained = st.session_state.get("trained", False)
-    st.markdown(render_header(trained), unsafe_allow_html=True)
+    render_header(trained)
     uploaded, use_local, train_btn = render_sidebar()
 
     # ── Initialise session ───────────────────────────────────────

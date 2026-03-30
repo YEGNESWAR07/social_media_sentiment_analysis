@@ -1,13 +1,15 @@
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@600;700&display=swap');
 
-/* ── CSS Variables ─────────────────────────────────────── */
+/* ═══════════════════════════════════════════════════
+   VARIABLES
+═══════════════════════════════════════════════════ */
 :root {
     --bg-main:      #0A0E1A;
     --bg-card:      #111827;
     --bg-card2:     #1A2235;
     --border:       #1F2D45;
     --accent:       #4F8EF7;
-    --accent-hover: #3A7AE4;
+    --accent-h:     #3A7AE4;
     --green:        #10B981;
     --red:          #EF4444;
     --amber:        #F59E0B;
@@ -15,33 +17,42 @@
     --text-sec:     #94A3B8;
     --text-muted:   #475569;
     --bg-axes:      #0F172A;
-    --grid-clr:     #1E293B;
     --sidebar-bg:   #0D1321;
+    --sidebar-w:    272px;
 }
 
-/* ── Hide Streamlit chrome ─────────────────────────────── */
-#MainMenu,
+/* ═══════════════════════════════════════════════════
+   HIDE STREAMLIT CHROME
+═══════════════════════════════════════════════════ */
+/* Footer */
 footer,
+footer * { display: none !important; }
+
+/* Deploy / toolbar / decoration */
+#MainMenu,
 .stDeployButton,
 div[data-testid="stToolbar"],
 div[data-testid="stDecoration"] {
     display: none !important;
 }
 
-/* Keep header visible only for sidebar toggle */
-header[data-testid="stHeader"],
-header {
-    display: block !important;
+/* Keep header transparent (needed for sidebar toggle button) */
+header[data-testid="stHeader"] {
     background: transparent !important;
     box-shadow: none !important;
+    pointer-events: none !important;   /* don't block clicks underneath */
     z-index: 999999 !important;
-    pointer-events: auto !important;
-    overflow: visible !important;
 }
 
-/* ── Root / Body ───────────────────────────────────────── */
-html,
-body,
+/* Make only the sidebar toggle button itself clickable */
+header[data-testid="stHeader"] button {
+    pointer-events: auto !important;
+}
+
+/* ═══════════════════════════════════════════════════
+   ROOT / BODY
+═══════════════════════════════════════════════════ */
+html, body,
 .stApp,
 [data-testid="stAppViewContainer"],
 [data-testid="stAppViewBlockContainer"] {
@@ -52,302 +63,432 @@ body,
 
 .block-container,
 [data-testid="stAppViewBlockContainer"] {
-    padding-top: 2rem !important;
-    padding-bottom: 2rem !important;
-    margin-top: 0 !important;
+    padding-top: 1.5rem !important;
+    padding-bottom: 3rem !important;
+    max-width: 1200px !important;
 }
 
-/* ── Sidebar ───────────────────────────────────────────── */
+/* ═══════════════════════════════════════════════════
+   PREVENT CODE / RAW HTML DISPLAY IN MARKDOWN
+   This is the key fix for HTML leaking into the UI.
+═══════════════════════════════════════════════════ */
+
+/* Streamlit wraps st.markdown output in stMarkdownContainer.
+   If a function mistakenly returns a string and it gets written
+   by st.write(), it appears in a <p> tag.  We style those
+   elements to be invisible so stray "None" or tag snippets
+   don't show on screen. */
+
+/* Hide literal "None" text nodes — Streamlit renders them as <p>None</p> */
+.stMarkdown p:empty,
+.element-container:empty { display: none !important; }
+
+/* Do NOT render pre/code inside user-facing markdown cards as highlighted
+   blocks — only inside intentional code sections */
+[data-testid="stMarkdownContainer"] pre,
+[data-testid="stMarkdownContainer"] code {
+    background: var(--bg-axes) !important;
+    border: 1px solid var(--border) !important;
+    border-radius: 6px !important;
+    color: var(--accent) !important;
+    font-family: 'JetBrains Mono', monospace !important;
+    font-size: 0.8rem !important;
+    padding: 2px 6px !important;
+}
+
+/* ═══════════════════════════════════════════════════
+   SIDEBAR  — clean, minimal, native collapse
+═══════════════════════════════════════════════════ */
 section[data-testid="stSidebar"] {
     background-color: var(--sidebar-bg) !important;
     border-right: 1px solid var(--border) !important;
-    width: 280px !important;
+    width: var(--sidebar-w) !important;
+    min-width: var(--sidebar-w) !important;
+    transition: transform 0.25s ease, width 0.25s ease !important;
+    z-index: 999990 !important;
 }
 
+/* Inner scroll area */
+section[data-testid="stSidebar"] > div:first-child,
+div[data-testid="stSidebarContent"] {
+    width: var(--sidebar-w) !important;
+    min-width: var(--sidebar-w) !important;
+    background: var(--sidebar-bg) !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    scrollbar-width: thin !important;
+    scrollbar-color: var(--border) transparent !important;
+}
+
+div[data-testid="stSidebarUserContent"] {
+    padding: 0 14px !important;
+    width: var(--sidebar-w) !important;
+}
+
+div[data-testid="stSidebarHeader"] {
+    width: var(--sidebar-w) !important;
+    min-width: var(--sidebar-w) !important;
+}
+
+/* All text inside sidebar */
+section[data-testid="stSidebar"],
 section[data-testid="stSidebar"] * {
     color: var(--text-pri) !important;
-}
-
-section[data-testid="stSidebar"] label,
-section[data-testid="stSidebar"] .stMarkdown p,
-section[data-testid="stSidebar"] .stMarkdown span,
-section[data-testid="stSidebar"] .stMarkdown div {
-    color: var(--text-pri) !important;
-}
-
-section[data-testid="stSidebar"] [data-testid="stVerticalBlock"] > div {
-    padding-bottom: 2px !important;
 }
 
 section[data-testid="stSidebar"] hr {
     border: none !important;
     border-top: 1px solid var(--border) !important;
-    margin: 16px 0 !important;
+    margin: 12px 0 !important;
 }
 
-/* Sidebar toggle moved to end for max priority */
-
-/* ── Buttons (default) ─────────────────────────────────── */
-.stButton > button {
-    background: var(--bg-card) !important;
-    color: var(--text-pri) !important;
-    border: 1px solid var(--border) !important;
+/* ── Collapse button (inside open sidebar) ───────── */
+div[data-testid="stSidebarCollapseButton"] button {
+    background: transparent !important;
+    border: none !important;
     border-radius: 8px !important;
-    padding: 10px 24px !important;
-    font-family: 'DM Sans', sans-serif !important;
-    font-weight: 600 !important;
-    font-size: 0.9rem !important;
-    width: 100% !important;
+    width: 32px !important;
+    height: 32px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
     cursor: pointer !important;
-    transition: all 0.2s ease !important;
+    transition: background 0.18s ease !important;
+}
+
+div[data-testid="stSidebarCollapseButton"] button:hover {
+    background: rgba(79,142,247,0.1) !important;
+}
+
+div[data-testid="stSidebarCollapseButton"] button svg {
+    fill: var(--text-sec) !important;
+    width: 17px !important;
+    height: 17px !important;
+}
+
+div[data-testid="stSidebarCollapseButton"] button:hover svg {
+    fill: var(--accent) !important;
+}
+
+/* ── Expand button (sidebar is collapsed) ─────────
+   Style both the current and legacy selector.
+──────────────────────────────────────────────────── */
+button[data-testid="stExpandSidebarButton"],
+button[data-testid="collapsedControl"] {
+    display:          flex !important;
+    visibility:       visible !important;
+    opacity:          1 !important;
+    position:         fixed !important;
+    top:              12px !important;
+    left:             12px !important;
+    z-index:          9999999 !important;
+    width:            36px !important;
+    height:           36px !important;
+    align-items:      center !important;
+    justify-content:  center !important;
+    background:       var(--bg-card) !important;
+    border:           1px solid var(--border) !important;
+    border-radius:    9px !important;
+    padding:          0 !important;
+    cursor:           pointer !important;
+    pointer-events:   auto !important;
+    box-shadow:       0 3px 12px rgba(0,0,0,0.45) !important;
+    transition:       background 0.18s ease, border-color 0.18s ease,
+                      transform 0.15s ease !important;
+}
+
+button[data-testid="stExpandSidebarButton"]:hover,
+button[data-testid="collapsedControl"]:hover {
+    background:    var(--accent) !important;
+    border-color:  var(--accent) !important;
+    transform:     scale(1.07) !important;
+}
+
+button[data-testid="stExpandSidebarButton"] svg,
+button[data-testid="collapsedControl"] svg {
+    fill:   var(--accent) !important;
+    width:  18px !important;
+    height: 18px !important;
+    transition: fill 0.18s ease !important;
+}
+
+button[data-testid="stExpandSidebarButton"]:hover svg,
+button[data-testid="collapsedControl"]:hover svg {
+    fill: #fff !important;
+}
+
+div[data-testid="stSidebarCollapseControl"] {
+    display:    flex !important;
+    visibility: visible !important;
+}
+
+/* ═══════════════════════════════════════════════════
+   BUTTONS
+═══════════════════════════════════════════════════ */
+.stButton > button {
+    background:   var(--bg-card) !important;
+    color:        var(--text-pri) !important;
+    border:       1px solid var(--border) !important;
+    border-radius: 8px !important;
+    padding:      9px 22px !important;
+    font-family:  'DM Sans', sans-serif !important;
+    font-weight:  600 !important;
+    font-size:    0.88rem !important;
+    width:        100% !important;
+    cursor:       pointer !important;
+    transition:   all 0.18s ease !important;
 }
 
 .stButton > button:hover {
-    background: var(--bg-card2) !important;
+    background:   var(--bg-card2) !important;
     border-color: var(--accent) !important;
-    color: var(--accent) !important;
-    box-shadow: 0 0 10px rgba(79, 142, 247, 0.2) !important;
+    color:        var(--accent) !important;
 }
 
 .stButton > button:active {
     transform: scale(0.97) !important;
 }
 
-/* ── Primary buttons (sidebar Train + main Predict) ───── */
+/* Primary buttons */
 button[kind="primary"],
 section[data-testid="stSidebar"] .stButton > button {
-    background: var(--accent) !important;
-    color: #ffffff !important;
-    border: none !important;
+    background:  var(--accent) !important;
+    color:       #fff !important;
+    border:      none !important;
 }
 
 button[kind="primary"]:hover,
 section[data-testid="stSidebar"] .stButton > button:hover {
-    background: var(--accent-hover) !important;
-    color: #ffffff !important;
-    box-shadow: 0 0 16px rgba(79, 142, 247, 0.4) !important;
+    background:  var(--accent-h) !important;
+    color:       #fff !important;
 }
 
-/* ── Text inputs & textareas ───────────────────────────── */
+/* ═══════════════════════════════════════════════════
+   INPUTS
+═══════════════════════════════════════════════════ */
 textarea,
 input[type="text"],
 .stTextArea textarea,
 .stTextInput input {
-    background: var(--bg-card2) !important;
-    border: 1px solid var(--border) !important;
-    color: var(--text-pri) !important;
+    background:   var(--bg-card2) !important;
+    border:       1px solid var(--border) !important;
+    color:        var(--text-pri) !important;
     border-radius: 8px !important;
-    padding: 12px 16px !important;
-    font-family: 'DM Sans', sans-serif !important;
+    padding:      10px 14px !important;
+    font-family:  'DM Sans', sans-serif !important;
+    transition:   border-color 0.18s ease, box-shadow 0.18s ease !important;
 }
 
 textarea:focus,
-input[type="text"]:focus,
-.stTextArea textarea:focus,
-.stTextInput input:focus {
+input[type="text"]:focus {
     border-color: var(--accent) !important;
-    box-shadow: 0 0 0 3px rgba(79, 142, 247, 0.15) !important;
-    outline: none !important;
+    box-shadow:   0 0 0 3px rgba(79,142,247,0.15) !important;
+    outline:      none !important;
 }
 
-/* ── File uploader ─────────────────────────────────────── */
-[data-testid="stFileUploader"] {
-    background: transparent !important;
-    border: none !important;
-    padding: 0 !important;
+.stTextInput label,
+.stTextArea label,
+.stSelectbox label {
+    color:       var(--text-sec) !important;
+    font-size:   0.83rem !important;
 }
 
-[data-testid="stFileUploader"] > div {
-    background: transparent !important;
-}
-
+/* ═══════════════════════════════════════════════════
+   FILE UPLOADER
+═══════════════════════════════════════════════════ */
 [data-testid="stFileUploader"] section {
-    background: var(--bg-card2) !important;
-    border: 1px dashed var(--border) !important;
+    background:   var(--bg-card2) !important;
+    border:       1px dashed var(--border) !important;
     border-radius: 10px !important;
-    padding: 20px 16px !important;
-    transition: border-color 0.2s ease !important;
+    padding:      18px !important;
+    transition:   border-color 0.18s ease !important;
 }
 
 [data-testid="stFileUploader"] section:hover {
     border-color: var(--accent) !important;
 }
 
-[data-testid="stFileUploader"] section div,
 [data-testid="stFileUploader"] section span,
-[data-testid="stFileUploader"] section small,
-[data-testid="stFileUploader"] section p {
+[data-testid="stFileUploader"] section p,
+[data-testid="stFileUploader"] section small {
     color: var(--text-sec) !important;
-    font-family: 'DM Sans', sans-serif !important;
 }
 
-[data-testid="stFileUploader"] section button,
 [data-testid="stFileUploader"] button {
-    background: var(--bg-card) !important;
-    color: var(--text-pri) !important;
-    border: 1px solid var(--border) !important;
+    background:   var(--bg-card) !important;
+    color:        var(--text-pri) !important;
+    border:       1px solid var(--border) !important;
     border-radius: 6px !important;
-    padding: 6px 16px !important;
-    font-family: 'DM Sans', sans-serif !important;
-    font-weight: 500 !important;
-    font-size: 0.82rem !important;
-    cursor: pointer !important;
-    transition: all 0.2s ease !important;
+    font-size:    0.8rem !important;
+    padding:      5px 14px !important;
+    cursor:       pointer !important;
+    transition:   all 0.18s ease !important;
 }
 
-[data-testid="stFileUploader"] section button:hover,
 [data-testid="stFileUploader"] button:hover {
-    background: var(--bg-card2) !important;
     border-color: var(--accent) !important;
-    color: var(--accent) !important;
+    color:        var(--accent) !important;
 }
 
-[data-testid="stFileUploader"] [data-testid="stMarkdownContainer"],
-[data-testid="stFileUploader"] small {
-    color: var(--text-muted) !important;
-    font-size: 0.75rem !important;
-}
-
-/* ── Checkbox ──────────────────────────────────────────── */
-.stCheckbox {
-    margin: 12px 0 !important;
-}
-
-.stCheckbox label {
-    color: var(--text-pri) !important;
-    font-family: 'DM Sans', sans-serif !important;
-    font-size: 0.88rem !important;
-    gap: 10px !important;
-    align-items: center !important;
-}
-
-.stCheckbox label span[data-testid="stCheckboxLabel"] {
-    color: var(--text-pri) !important;
-}
-
-.stCheckbox [data-testid="stCheckbox"] > div:first-child {
-    background: var(--bg-card2) !important;
-    border: 1px solid var(--border) !important;
-    border-radius: 4px !important;
-}
-
-/* ── Tabs ──────────────────────────────────────────────── */
+/* ═══════════════════════════════════════════════════
+   TABS
+═══════════════════════════════════════════════════ */
 .stTabs [data-baseweb="tab-list"] {
-    gap: 4px !important;
-    background: var(--bg-card) !important;
-    padding: 4px !important;
-    border-radius: 12px !important;
-    border: 1px solid var(--border) !important;
+    gap:           3px !important;
+    background:    var(--bg-card) !important;
+    padding:       4px !important;
+    border-radius: 10px !important;
+    border:        1px solid var(--border) !important;
 }
 
 .stTabs [data-baseweb="tab"] {
-    background: transparent !important;
-    color: var(--text-sec) !important;
-    border-radius: 8px !important;
-    padding: 8px 24px !important;
-    font-family: 'DM Sans', sans-serif !important;
-    font-weight: 500 !important;
-    font-size: 0.88rem !important;
-    border: none !important;
-    transition: all 0.2s ease !important;
+    background:    transparent !important;
+    color:         var(--text-sec) !important;
+    border-radius: 7px !important;
+    padding:       7px 20px !important;
+    font-family:   'DM Sans', sans-serif !important;
+    font-weight:   500 !important;
+    font-size:     0.86rem !important;
+    border:        none !important;
+    transition:    all 0.18s ease !important;
 }
 
 .stTabs [data-baseweb="tab"][aria-selected="true"] {
     background: var(--accent) !important;
-    color: #ffffff !important;
+    color:      #fff !important;
 }
 
-/* Remove default tab underline indicators */
 .stTabs [data-baseweb="tab-highlight"],
 .stTabs [data-baseweb="tab-border"] {
     display: none !important;
 }
 
-/* ── Dataframes ────────────────────────────────────────── */
-.stDataFrame,
-[data-testid="stDataFrame"] {
-    border: none !important;
+/* ═══════════════════════════════════════════════════
+   SELECTBOX
+═══════════════════════════════════════════════════ */
+.stSelectbox > div > div {
+    background:   var(--bg-card2) !important;
+    border:       1px solid var(--border) !important;
+    border-radius: 8px !important;
+    color:        var(--text-pri) !important;
 }
 
+[data-baseweb="popover"] ul,
+[data-baseweb="menu"] {
+    background:   var(--bg-card2) !important;
+    border:       1px solid var(--border) !important;
+    border-radius: 8px !important;
+}
+
+[data-baseweb="menu"] li {
+    color:      var(--text-pri) !important;
+    font-family: 'DM Sans', sans-serif !important;
+}
+
+[data-baseweb="menu"] li:hover {
+    background: var(--bg-card) !important;
+    color:      var(--accent) !important;
+}
+
+/* ═══════════════════════════════════════════════════
+   RADIO / CHECKBOX
+═══════════════════════════════════════════════════ */
+[data-testid="stRadio"] [role="radiogroup"] {
+    background:   var(--bg-card) !important;
+    padding:      10px 14px !important;
+    border:       1px solid var(--border) !important;
+    border-radius: 8px !important;
+    gap:          10px !important;
+}
+
+[data-testid="stRadio"] label,
+.stCheckbox label {
+    color:      var(--text-pri) !important;
+    font-family: 'DM Sans', sans-serif !important;
+    font-size:  0.86rem !important;
+}
+
+/* ═══════════════════════════════════════════════════
+   DATAFRAME
+═══════════════════════════════════════════════════ */
 .stDataFrame thead th {
     background: var(--bg-card2) !important;
-    color: var(--text-sec) !important;
+    color:      var(--text-sec) !important;
     font-family: 'Space Grotesk', sans-serif !important;
     font-weight: 600 !important;
 }
 
-/* ── Expander ──────────────────────────────────────────── */
+/* ═══════════════════════════════════════════════════
+   EXPANDER
+═══════════════════════════════════════════════════ */
 .streamlit-expanderHeader {
-    background: var(--bg-card) !important;
-    color: var(--text-pri) !important;
-    border-radius: 10px !important;
-    font-family: 'DM Sans', sans-serif !important;
-    font-weight: 500 !important;
+    background:    var(--bg-card) !important;
+    color:         var(--text-pri) !important;
+    border-radius: 8px !important;
+    font-family:   'DM Sans', sans-serif !important;
+    font-weight:   500 !important;
 }
 
 [data-testid="stExpanderDetails"] {
-    border: 1px solid var(--border) !important;
-    border-top: none !important;
-    background: var(--bg-card2) !important;
-    border-radius: 0 0 10px 10px !important;
+    border:        1px solid var(--border) !important;
+    border-top:    none !important;
+    background:    var(--bg-card2) !important;
+    border-radius: 0 0 8px 8px !important;
 }
 
-/* ── Selectbox / Radio ─────────────────────────────────── */
-.stSelectbox > div > div {
-    background: var(--bg-card2) !important;
-    border-radius: 8px !important;
-}
-
-.stRadio > div {
-    background: var(--bg-card2) !important;
-    border-radius: 8px !important;
-}
-
-.stRadio label {
-    color: var(--text-pri) !important;
-    font-family: 'DM Sans', sans-serif !important;
-}
-
-[data-testid="stRadio"] [role="radiogroup"] {
-    gap: 15px !important;
-    background: var(--bg-card) !important;
-    padding: 10px 15px !important;
-    border: 1px solid var(--border) !important;
-    border-radius: 8px !important;
-}
-
-[data-testid="stRadio"] [role="radiogroup"] label {
-    background: transparent !important;
-}
-
-/* ── Progress bar ──────────────────────────────────────── */
+/* ═══════════════════════════════════════════════════
+   PROGRESS
+═══════════════════════════════════════════════════ */
 .stProgress > div > div > div {
-    background: var(--accent) !important;
+    background:    linear-gradient(90deg, var(--accent), var(--green)) !important;
+    border-radius: 4px !important;
 }
 
-/* ── Responsive ────────────────────────────────────────── */
+.stProgress > div > div {
+    background:    var(--bg-card2) !important;
+    border-radius: 4px !important;
+}
+
+/* ═══════════════════════════════════════════════════
+   ALERTS
+═══════════════════════════════════════════════════ */
+.stAlert {
+    background:    var(--bg-card2) !important;
+    border:        1px solid var(--border) !important;
+    border-radius: 9px !important;
+    color:         var(--text-pri) !important;
+}
+
+/* ═══════════════════════════════════════════════════
+   SCROLLBARS (thin, themed)
+═══════════════════════════════════════════════════ */
+* {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+}
+
+*::-webkit-scrollbar { width: 4px; height: 4px; }
+*::-webkit-scrollbar-track { background: transparent; }
+*::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+/* ═══════════════════════════════════════════════════
+   RESPONSIVE
+═══════════════════════════════════════════════════ */
 @media (max-width: 768px) {
-    .metric-grid {
-        grid-template-columns: 1fr 1fr !important;
-    }
-    .two-col {
-        grid-template-columns: 1fr !important;
-    }
+    :root { --sidebar-w: 250px; }
+    .block-container { padding-left: 1rem !important; padding-right: 1rem !important; }
 }
 
-/* ── Animations ────────────────────────────────────────── */
+/* ═══════════════════════════════════════════════════
+   ANIMATIONS
+═══════════════════════════════════════════════════ */
+@keyframes fadeUp {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
 @keyframes gradLine {
     0%   { background-position: 0% 50%; }
     50%  { background-position: 100% 50%; }
     100% { background-position: 0% 50%; }
-}
-
-@keyframes pulseRing {
-    0%   { transform: translate(-50%, -50%) scale(1);   opacity: 0.6; }
-    100% { transform: translate(-50%, -50%) scale(2.5); opacity: 0; }
-}
-
-@keyframes fadeSlideUp {
-    from { opacity: 0; transform: translateY(12px); }
-    to   { opacity: 1; transform: translateY(0); }
 }
